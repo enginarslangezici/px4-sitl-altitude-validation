@@ -72,6 +72,7 @@ Raw logs are not in the repository. The tables above come from `reports/summary.
 ## Corrections
 
 - A timestamp subtraction used unsigned integers. In logs where the first ground-truth sample precedes the first estimate sample (six of ten x500 logs and both VTOL logs), some plots and the time-trace script showed a wrong flat ground-truth line. Fixed with signed subtraction. The summary tables were identical before and after the fix (diff of summary.csv), so the x500 results above are unchanged.
+- The first version of the transition numbers in the exploration section was written from 5 s samples. It was replaced with values from `analysis/transition_metrics.py`: lowest altitude 42.22 m (was 42.4 m), peak airspeed 18.0 m/s (was 17.9 m/s), and the ground-speed statement was corrected (first below 0.5 m/s after 7.8 s, not 24 s).
 
 ## VTOL baseline (standard_vtol, hover only)
 
@@ -110,9 +111,9 @@ These are exploratory single flights, not baselines. No thresholds are derived f
 ### Transition (`vtol_transition_explore_01`, takeoff altitude 50 m)
 
 - `commander transition` in hover started the transition to fixed-wing: `TRANSITION_TO_FW` at 36.8 s and `FW` at 39.3 s after takeoff, i.e. 2.5 s.
-- 51.8 s in fixed-wing mode. Airspeed 13.4-14.9 m/s and altitude 49.4-51.2 m in cruise (5 s samples), with up to 17.9 m/s in the first seconds after the transition.
-- The 5 s samples show 42.4 m about 5.7 s after the `FW` state was reached, at least 7.6 m below the 50 m start. The true minimum may be lower.
-- A second `commander transition` returned to hover: `TRANSITION_TO_MC` at 91.1 s and `MC` at 97.1 s, i.e. 6.0 s. Altitude stayed within 50.0-51.5 m. Ground speed was below 0.5 m/s only about 24 s after the return transition began, with an intermediate rise (5.1 m/s at 14 s).
+- 51.8 s in fixed-wing mode. Cruise (from 15 s after `FW` until 3 s before the return transition): airspeed 14.2 +- 0.4 m/s, altitude 50.53 +- 0.42 m (min 49.1 m, max 51.2 m). Peak airspeed 18.0 m/s within 10 s after the `FW` state was reached.
+- Lowest altitude between the start of the transition and 15 s after `FW`: 42.22 m, 7.83 m below the 50.05 m reference (5 s mean before the transition), 8.0 s after the transition started (5.5 s after the `FW` state). Highest altitude in the same window: 50.50 m.
+- A second `commander transition` returned to hover: `TRANSITION_TO_MC` at 91.1 s and `MC` at 97.1 s, i.e. 6.0 s. Altitude stayed within 49.99-51.54 m from the start of the return transition to 20 s after `MC`. Ground speed first fell below 0.5 m/s 7.8 s after the return transition began, but 5 s samples show it rising again (5.1 m/s at 14 s) before settling near zero after about 24 s.
 
 ### GPS failure in hover (`vtol_gps_off_explore_01`)
 
@@ -134,5 +135,5 @@ These are exploratory single flights, not baselines. No thresholds are derived f
 
 - One flight per case; fault flights are hover at 10 m only.
 - Not compared against the hover baseline and no thresholds.
-- Transition numbers beyond the state-change times come from 5 s samples.
+- The settling of ground speed after the return transition is read from 5 s samples.
 - `attitude_trace.py` interpolates angles across the +-180 degree wrap, so intermediate roll values on the ground (for example 0 or 108 degrees) are artefacts. The "first exceeded 45 degrees" and maximum values come from raw samples.
