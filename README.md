@@ -1,5 +1,7 @@
 # PX4 SITL Altitude-Hold Validation (x500, Gazebo)
 
+[![tests](https://github.com/enginarslangezici/px4-sitl-altitude-validation/actions/workflows/tests.yml/badge.svg)](https://github.com/enginarslangezici/px4-sitl-altitude-validation/actions/workflows/tests.yml)
+
 A small, reproducible test pipeline for PX4 software-in-the-loop (SITL) flights: record a flight, extract metrics from the ULog, and compare what the controller was told to do (setpoint), what the flight stack believed (estimate) and what the simulator knows (ground truth).
 
 This is the baseline stage. The same pipeline is meant to be reused for fault-injection tests on a quadplane VTOL model.
@@ -137,3 +139,10 @@ These are exploratory single flights, not baselines. No thresholds are derived f
 - Not compared against the hover baseline and no thresholds.
 - The settling of ground speed after the return transition is read from 5 s samples.
 - `attitude_trace.py` interpolates angles across the +-180 degree wrap, so intermediate roll values on the ground (for example 0 or 108 degrees) are artefacts. The "first exceeded 45 degrees" and maximum values come from raw samples.
+
+## Tests and regeneration
+
+- `python analysis/run_all.py --no-plots` regenerates `reports/summary.csv`, the x500 and VTOL protocol tables and `reports/REPORT.md` from the raw logs in `logs/`. Without `--no-plots` it also redraws the per-flight comparison plots. It needs the raw `.ulg` files, which are not in this repository.
+- `python -m pytest -q` runs 10 unit tests for the helper functions in `analysis/lib.py` (including a regression test for the unsigned-timestamp bug listed under Corrections) and `analysis/report.py`.
+- GitHub Actions runs these unit tests on every push. It cannot re-run the log analysis because the raw logs are not in the repository.
+- Refactoring check: after `analysis/summarize.py` was moved onto the shared helpers, `reports/summary.csv` was identical to the previous output (`diff` reported no difference).
