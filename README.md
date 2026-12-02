@@ -102,3 +102,37 @@ Same pipeline, model `gz_standard_vtol`, `MIS_TAKEOFF_ALT` = 10 m (read from the
 - Ground-truth zero offset was +0.095 m in the VTOL logs checked (x500: -0.013 m). It is subtracted before computing "true hover"; if wrong, absolute values shift by a constant, differences between flights do not.
 - The VTOL SITL start reports an airspeed-sensor warning ("Switch to non-airspeed mode") and two parameter errors (`wrong type passed to param_get`, `param 65535 invalid`). They did not block takeoff and are unexplained.
 - Ground-estimate wander is sampled every 20 s only.
+
+## Transition and fault-injection exploration (VTOL, one flight each)
+
+These are exploratory single flights, not baselines. No thresholds are derived from them. Takeoff altitude was 10 m unless noted. Raw logs are not in the repository; scripts are `analysis/transition_trace.py`, `analysis/fault_trace.py` and `analysis/attitude_trace.py`.
+
+### Transition (`vtol_transition_explore_01`, takeoff altitude 50 m)
+
+- `commander transition` in hover started the transition to fixed-wing: `TRANSITION_TO_FW` at 36.8 s and `FW` at 39.3 s after takeoff, i.e. 2.5 s.
+- 51.8 s in fixed-wing mode. Airspeed 13.4-14.9 m/s and altitude 49.4-51.2 m in cruise (5 s samples), with up to 17.9 m/s in the first seconds after the transition.
+- The 5 s samples show 42.4 m about 5.7 s after the `FW` state was reached, at least 7.6 m below the 50 m start. The true minimum may be lower.
+- A second `commander transition` returned to hover: `TRANSITION_TO_MC` at 91.1 s and `MC` at 97.1 s, i.e. 6.0 s. Altitude stayed within 50.0-51.5 m. Ground speed was below 0.5 m/s only about 24 s after the return transition began, with an intermediate rise (5.1 m/s at 14 s).
+
+### GPS failure in hover (`vtol_gps_off_explore_01`)
+
+- `failure gps off` at 9.97 m (51.3 s after takeoff).
+- Altitude began to sag about 2 s later (9.63 m at 4 s), before any mode change.
+- At 5.1-5.2 s the log shows `invalid setpoints`, `Failsafe: blind land` and `Failsafe activated`; `nav_state` went from 4 to 12 with `failsafe` = 1. QGC reported "Local position lost, no GNSS data".
+- Descent about 0.8-1.0 m/s. Ground contact (ground-truth altitude < 0.3 m) 14.5 s after the injection; PX4 logged "Landing detected" after 19.0 s and "Disarmed by landing" after 21.0 s.
+- Horizontal displacement 5.35 m at ground contact (direction not analysed).
+
+### Motor failure in hover (`vtol_motor1_off_explore_01`)
+
+- `SYS_FAILURE_EN` = 1 and `CA_FAILURE_MODE` changed from 0 to 1 (the meaning of the value was not verified). `failure motor off -i 1` at 10.09 m.
+- At the same instant the control allocator logged `Handling motor 0 failure (mode 1, mask 0x1)` and `dropped dependent control axes 0x4`.
+- Roll or pitch exceeded 45 degrees 1.3 s after the injection; ground contact 2.3 s after. Maximum |roll| 180 degrees and |pitch| 89 degrees afterwards; roll stays near +-180 degrees on the ground (aircraft apparently inverted).
+- No `nav_state` or `failsafe` change was recorded before impact. A health-check message "Attitude failure (tilt)" appeared 2.4 s after the injection.
+- Maximum horizontal displacement 0.73 m. The physical motor behind instance 1 was not identified.
+
+### Limitations of the exploration
+
+- One flight per case; fault flights are hover at 10 m only.
+- Not compared against the hover baseline and no thresholds.
+- Transition numbers beyond the state-change times come from 5 s samples.
+- `attitude_trace.py` interpolates angles across the +-180 degree wrap, so intermediate roll values on the ground (for example 0 or 108 degrees) are artefacts. The "first exceeded 45 degrees" and maximum values come from raw samples.
