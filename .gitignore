@@ -1,3 +1,5 @@
 .venv/
 logs/*.ulg
 *.ulg
+__pycache__/
+.pytest_cache/
